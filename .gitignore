@@ -1,0 +1,10 @@
+/art_data/
+.env
+.env.*
+!.env.example
+secrets/
+credentials.json
+*.pem
+*.key
+/instructions/
+/project_plan/

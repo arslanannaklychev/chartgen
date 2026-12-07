@@ -1,0 +1,39 @@
+\set ON_ERROR_STOP on
+\encoding UTF8
+\connect postgres
+
+-- CREATE DATABASE выполняется вне транзакции. Блокировка защищает от двух параллельных запусков.
+SELECT pg_catalog.pg_advisory_lock(731814, 1);
+SELECT
+    'CREATE DATABASE chartgen_synthetic TEMPLATE template0 ENCODING ''UTF8'' LC_COLLATE ''C'' LC_CTYPE ''C''' AS create_db,
+    'COMMENT ON DATABASE chartgen_synthetic IS ''ChartGen synthetic database''' AS mark_db
+WHERE NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_database WHERE datname = 'chartgen_synthetic'
+)
+\gexec
+
+DO $guard$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_database AS d
+        WHERE d.datname = 'chartgen_synthetic'
+          AND pg_catalog.shobj_description(d.oid, 'pg_database') = 'ChartGen synthetic database'
+    ) THEN
+        RAISE EXCEPTION 'База chartgen_synthetic уже существует и не помечена как учебная БД ChartGen.';
+    END IF;
+END;
+$guard$;
+
+\connect chartgen_synthetic
+\encoding UTF8
+BEGIN;
+SELECT pg_catalog.pg_advisory_xact_lock(731814, 2);
+SET LOCAL search_path = pg_catalog;
+
+\ir schema.sql
+\ir seed.sql
+\ir reader.sql
+\ir verify.sql
+
+COMMIT;

@@ -29,6 +29,7 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - airflow_home:/opt/airflow
+      - ./dags:/opt/airflow/dags:ro
 
 volumes:
   pgdata:

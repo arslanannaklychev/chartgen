@@ -2,7 +2,7 @@ CREATE TEMP VIEW january_sales_and_stock AS
 WITH cutoff AS (
     SELECT reference_day, date_trunc('month', reference_day::timestamp)::date AS month_start
     FROM chartgen_meta.dataset_manifest
-    WHERE dataset_version = 'erp-stock-v1'
+    WHERE dataset_version = 'erp-stock-v2'
 ), sales_by_item AS (
     SELECT s.item_key, sum(s.units_count) AS sold_units
     FROM synthetic.erp_sale_lines AS s
@@ -12,6 +12,7 @@ WITH cutoff AS (
     GROUP BY s.item_key
 )
 SELECT
+    p.item_key,
     p.item_name,
     coalesce(s.sold_units, 0) AS sold_units,
     stock.on_hand_units
@@ -35,11 +36,13 @@ DECLARE
     ];
     table_name text;
 BEGIN
-    SELECT jsonb_agg(jsonb_build_array(item_name, sold_units, on_hand_units) ORDER BY item_name)
+    SELECT jsonb_agg(jsonb_build_array(item_key, item_name, sold_units, on_hand_units) ORDER BY item_key)
     INTO actual
     FROM january_sales_and_stock;
 
-    IF actual IS DISTINCT FROM '[["Альфа",5,7],["Бета",0,0],["Гамма",1,null]]'::jsonb THEN
+    IF actual IS DISTINCT FROM
+        '[["SKU-A001","Альфа",5,7],["SKU-A002","Бета",0,0],["SKU-A003","Гамма",1,null],["SKU-A004","Бета",2,0]]'::jsonb
+    THEN
         RAISE EXCEPTION 'Эталон за январь 2026 не совпал: %', actual;
     END IF;
 
@@ -72,9 +75,9 @@ BEGIN
 END;
 $checks$;
 
-SELECT item_name, sold_units, coalesce(on_hand_units::text, 'NULL') AS on_hand_units
+SELECT item_key, item_name, sold_units, coalesce(on_hand_units::text, 'NULL') AS on_hand_units
 FROM january_sales_and_stock
-ORDER BY item_name;
+ORDER BY item_key;
 
 SELECT dataset_version, seed, reference_day,
     (SELECT count(*) FROM synthetic.erp_products) AS products,

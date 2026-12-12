@@ -6,5 +6,6 @@ secrets/
 credentials.json
 *.pem
 *.key
+/experiments/
 /instructions/
 /project_plan/

@@ -1,4 +1,5 @@
 """Общие части baseline и агента: вызов модели, SQL-инструмент, итог ответа."""
+
 from dataclasses import dataclass, field
 
 from pydantic import ValidationError
@@ -24,6 +25,7 @@ def question_problem(question: str) -> str | None:
         return f"Вопрос длиннее {MAX_QUESTION_CHARS} символов"
     return None
 
+
 @dataclass
 class Step:
     attempt: int
@@ -37,7 +39,8 @@ class Step:
     cost_rub: float | None = None
     llm_latency_s: float = 0.0
     db_latency_s: float = 0.0
-    
+
+
 @dataclass
 class AskResult:
     status: str
@@ -70,7 +73,8 @@ class AskResult:
     def cost_rub(self) -> float | None:
         costs = [s.cost_rub for s in self.steps if s.cost_rub is not None]
         return round(sum(costs), 6) if costs else None
-    
+
+
 def call_model(llm, messages: list[dict], step: Step) -> ModelAnswer:
     try:
         reply = llm.complete(messages, ANSWER_SCHEMA, "chartgen_answer")
@@ -88,6 +92,7 @@ def call_model(llm, messages: list[dict], step: Step) -> ModelAnswer:
     step.action = answer.action
     step.sql = answer.sql
     return answer
+
 
 @dataclass
 class ToolOutcome:
@@ -116,3 +121,17 @@ def run_sql_tool(sql: str | None, db_settings: DbSettings, step: Step) -> ToolOu
         outcome = ToolOutcome(verdict, result, summarize(sql, result))
     step.feedback = outcome.feedback()
     return outcome
+
+
+def fill_success(
+    final: AskResult, answer: ModelAnswer, outcome: ToolOutcome
+) -> AskResult:
+    final.status = "ok"
+    final.message = answer.message
+    final.sql = answer.sql
+    final.chart = answer.chart.model_dump()
+    final.columns = outcome.result.columns
+    final.rows = outcome.result.rows
+    final.truncated = outcome.result.truncated
+    final.warnings = outcome.summary.warnings
+    return final

@@ -1,0 +1,26 @@
+-- Логин приложения ChartGen: только чтение синтетических таблиц.
+-- Запуск под администратором: psql -v app_password=... -f app_login.psql
+\set ON_ERROR_STOP on
+
+\if :{?app_password}
+\else
+    \echo 'Передайте пароль: -v app_password=...'
+    \quit
+\endif
+
+SELECT length(:'app_password') >= 20 AS password_ok \gset
+\if :password_ok
+\else
+    \echo 'Пароль пустой или короче 20 символов. Загрузите .env: set -a; . ./.env; set +a'
+    \quit
+\endif
+
+SELECT 'CREATE ROLE chartgen_app LOGIN'
+WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'chartgen_app')
+\gexec
+
+ALTER ROLE chartgen_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT
+    CONNECTION LIMIT 10 PASSWORD :'app_password';
+GRANT chartgen_synth_reader TO chartgen_app;
+ALTER ROLE chartgen_app SET default_transaction_read_only = on;
+ALTER ROLE chartgen_app SET statement_timeout = '5s';

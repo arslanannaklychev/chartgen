@@ -21,10 +21,14 @@ services:
     image: apache/airflow:3.4.0
     profiles: [airflow]
     command: ["airflow", "standalone"]
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__PARALLELISM: "2"
       AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
+      AIRFLOW_CONN_CHARTGEN_POSTGRES: "postgresql://chartgen_app:${CHARTGEN_APP_DB_PASSWORD:?set CHARTGEN_APP_DB_PASSWORD in .env}@db:5432/chartgen_synthetic"
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

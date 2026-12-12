@@ -9,3 +9,6 @@ credentials.json
 /experiments/
 /instructions/
 /project_plan/
+__pycache__/
+*.pyc
+.pytest_cache/

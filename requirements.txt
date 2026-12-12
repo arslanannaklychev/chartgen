@@ -1,0 +1,9 @@
+openai
+psycopg[binary]
+sqlglot
+pydantic
+fastapi
+uvicorn
+httpx
+mlflow
+pytest

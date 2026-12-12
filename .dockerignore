@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+secrets/
+art_data/
+instructions/
+project_plan/
+experiments/
+__pycache__/
+*.pyc
+.pytest_cache/

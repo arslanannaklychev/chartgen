@@ -16,6 +16,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+  
+  dev:
+    build: .
+    image: chartgen-app:dev
+    profiles: [dev]
+    env_file: .env
+    environment:
+      CHARTGEN_DB_HOST: db
+    volumes:
+      - ./:/app
+    depends_on:
+      db:
+        condition: service_healthy
 
   airflow:
     image: apache/airflow:3.4.0

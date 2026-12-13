@@ -7,3 +7,7 @@ uvicorn
 httpx
 mlflow
 pytest
+
+# Процессор ThinkPad (Pentium T4500) не поддерживает SSE4.2/AVX:
+# numpy 2.4+ на нём не запускается, pyarrow исключён из requirements.txt.
+numpy<2.4

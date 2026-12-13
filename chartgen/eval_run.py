@@ -7,9 +7,10 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from chartgen.agent import answer_agent
+from chartgen import tracking
+from chartgen.agent import MAX_ATTEMPTS, answer_agent
 from chartgen.baseline import answer_baseline
-from chartgen.config import load_db_settings, load_llm_settings
+from chartgen.config import DATASET_VERSION, load_db_settings, load_llm_settings
 from chartgen.db import run_query
 from chartgen.grading import grade_case
 from chartgen.llm import OpenAiCompatibleLlm
@@ -119,16 +120,16 @@ def main() -> None:
     parser.add_argument("--context", default="v1")
     parser.add_argument("--cases", default="eval/cases_v1.jsonl")
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument(
-        "--only", nargs="*", help="запустить только эти кейсы (для отладки)"
-    )
+    parser.add_argument("--only", nargs="*", help="запустить только эти кейсы (для отладки)")
+    parser.add_argument("--no-mlflow", action="store_true", help="не записывать прогон в MLflow")
     args = parser.parse_args()
 
     cases, cases_sha = load_cases(ROOT / args.cases)
     if args.only:
         cases = [c for c in cases if c["id"] in args.only]
     db_settings = load_db_settings()
-    llm = OpenAiCompatibleLlm(load_llm_settings())
+    llm_settings = load_llm_settings()
+    llm = OpenAiCompatibleLlm(llm_settings)
     bundle = load_prompt(args.system, args.context)
     refs = reference_rows(cases, db_settings)
     answer = MODES[args.mode]
@@ -137,20 +138,6 @@ def main() -> None:
     run_id = f"{args.mode}_{bundle.version}_{started:%Y%m%d-%H%M%S}"
     out_dir = ROOT / "artifacts" / "eval" / run_id
     out_dir.mkdir(parents=True)
-    records = []
-    with open(out_dir / "results.jsonl", "w", encoding="utf-8") as f:
-        for case in cases:
-            for repeat in range(1, args.repeats + 1):
-                final = answer(case["question"], llm, bundle, db_settings)
-                grade = grade_case(case, final, refs.get(case["id"]))
-                record = make_record(case, repeat, final, grade)
-                records.append(record)
-                f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
-                f.flush()
-                mark = "+" if grade.passed else "-"
-                print(
-                    f"[{mark}] {case['id']} #{repeat}: {grade.outcome} {grade.reason}".rstrip()
-                )
 
     meta = {
         "run_id": run_id,
@@ -159,14 +146,44 @@ def main() -> None:
         "prompt_sha": bundle.sha256,
         "cases_file": args.cases,
         "cases_sha": cases_sha,
+        "dataset_version": DATASET_VERSION,
         "repeats": args.repeats,
         "only": args.only or [],
         "started_at": started.isoformat(timespec="seconds"),
     }
-    summary = summarize_run(records, meta)
-    (out_dir / "summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    params = {
+        **{k: v for k, v in meta.items() if k not in ("run_id", "only", "started_at")},
+        "partial_run": bool(args.only),
+        "max_attempts": MAX_ATTEMPTS if args.mode == "agent" else 1,
+        "llm_model": llm_settings.model,
+        "llm_base_url": llm_settings.base_url,
+        "llm_max_tokens": llm_settings.max_tokens,
+        "llm_reasoning_effort": llm_settings.reasoning_effort,
+    }
+    use_mlflow = not args.no_mlflow
+    
+    with tracking.eval_run(run_id, params, tracking.environment_tags(ROOT), use_mlflow):
+        records = []
+        with open(out_dir / "results.jsonl", "w", encoding="utf-8") as f:
+            for case in cases:
+                for repeat in range(1, args.repeats + 1):
+                    with tracking.case_span(case["id"], repeat, case["question"], use_mlflow) as span:
+                        final = answer(case["question"], llm, bundle, db_settings)
+                        grade = grade_case(case, final, refs.get(case["id"]))
+                        tracking.fill_span(span, final, grade)
+                    record = make_record(case, repeat, final, grade)
+                    records.append(record)
+                    f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+                    f.flush()
+                    mark = "+" if grade.passed else "-"
+                    print(f"[{mark}] {case['id']} #{repeat}: {grade.outcome} {grade.reason}".rstrip())
+
+        summary = summarize_run(records, meta)
+        (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2),
+                                              encoding="utf-8")
+        if use_mlflow:
+            tracking.log_results(summary, out_dir, bundle.text)
+
     print_summary(summary)
     print(f"Файлы: {out_dir.relative_to(ROOT)}")
 

@@ -1,7 +1,9 @@
 """Настройки ChartGen из переменных окружения."""
 import os
 from dataclasses import dataclass, field
-
+# Версия синтетического набора в БД (database/seed.sql). Логин приложения не читает
+# служебную схему chartgen_meta, поэтому версия задана здесь и меняется вместе с seed.sql.
+DATASET_VERSION = "erp-stock-v2"
 
 def _require(name: str) -> str:
     value = os.environ.get(name, "")

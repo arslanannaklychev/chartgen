@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from chartgen.agent import answer_agent
@@ -133,7 +133,7 @@ def main() -> None:
     refs = reference_rows(cases, db_settings)
     answer = MODES[args.mode]
 
-    started = datetime.now()
+    started = datetime.now(timezone.utc)
     run_id = f"{args.mode}_{bundle.version}_{started:%Y%m%d-%H%M%S}"
     out_dir = ROOT / "artifacts" / "eval" / run_id
     out_dir.mkdir(parents=True)

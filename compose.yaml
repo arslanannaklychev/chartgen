@@ -17,6 +17,31 @@ services:
       timeout: 3s
       retries: 12
   
+  api:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    image: chartgen-api:${GIT_COMMIT:-unknown}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CHARTGEN_DB_HOST: db
+      CHARTGEN_MODE: ${CHARTGEN_MODE:-agent}
+      CHARTGEN_SYSTEM: ${CHARTGEN_SYSTEM:-v1}
+      CHARTGEN_CONTEXT: ${CHARTGEN_CONTEXT:-v2}
+      CHARTGEN_RELEASE: ${CHARTGEN_RELEASE:-dev}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   dev:
     build: .
     image: chartgen-app:dev

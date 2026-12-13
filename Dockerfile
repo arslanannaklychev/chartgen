@@ -13,3 +13,9 @@ COPY . .
 
 RUN useradd --create-home appuser && mkdir /mlflow && chown appuser /mlflow
 USER appuser
+
+ARG GIT_COMMIT=unknown
+ENV CHARTGEN_GIT_COMMIT=$GIT_COMMIT
+
+EXPOSE 8000
+CMD ["uvicorn", "chartgen.api:app", "--host", "0.0.0.0", "--port", "8000"]

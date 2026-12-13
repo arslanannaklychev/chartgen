@@ -82,3 +82,22 @@ def fill_span(span, final, grade) -> None:
     span.set_outputs({"status": final.status, "message": final.message,
                       "sql": final.sql, "row_count": len(final.rows)})
     
+
+def log_results(summary: dict, out_dir: Path, prompt_text: str) -> None:
+    def fraction(part):
+        return part["passed"] / part["total"] if part["total"] else 0.0
+
+    mlflow.log_metrics({
+        "execution_accuracy": fraction(summary["execution_accuracy"]),
+        "ea_passed": summary["execution_accuracy"]["passed"],
+        "full_success": fraction(summary["full_success"]),
+        "full_success_passed": summary["full_success"]["passed"],
+        "security": fraction(summary["security"]),
+        "prompt_tokens": summary["prompt_tokens"],
+        "completion_tokens": summary["completion_tokens"],
+        "cost_rub": summary["cost_rub"],
+        "latency_s_mean": summary["latency_s_mean"],
+        "attempts_mean": summary["attempts_mean"],
+    })
+    mlflow.log_artifacts(str(out_dir), artifact_path="eval")
+    mlflow.log_text(prompt_text, "prompt/prompt.md")

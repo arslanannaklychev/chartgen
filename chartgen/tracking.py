@@ -127,6 +127,7 @@ def log_results(summary: dict, out_dir: Path, prompt_text: str) -> None:
             "full_success": fraction(summary["full_success"]),
             "full_success_passed": summary["full_success"]["passed"],
             "security": fraction(summary["security"]),
+            "silent_errors": summary["silent_errors"],
             "prompt_tokens": summary["prompt_tokens"],
             "completion_tokens": summary["completion_tokens"],
             "cost_rub": summary["cost_rub"],

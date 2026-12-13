@@ -20,11 +20,12 @@ def test_question_is_wrapped_as_data():
     assert "<question>\nСколько товаров?\n</question>" in messages[1]["content"]
 
 
-def test_context_lists_every_column_of_schema():
+@pytest.mark.parametrize("version", ["v1", "v2"])
+def test_context_lists_every_column_of_schema(version):
     schema_sql = (PROMPTS_DIR.parent / "database" / "schema.sql").read_text(
         encoding="utf-8"
     )
-    context = (PROMPTS_DIR / "context_v1.md").read_text(encoding="utf-8")
+    context = (PROMPTS_DIR / f"context_{version}.md").read_text(encoding="utf-8")
     for statement in sqlglot.parse(schema_sql, read="postgres"):
         table = statement.find(exp.Table)
         if table is None or table.db != "synthetic":

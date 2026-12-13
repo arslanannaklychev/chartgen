@@ -78,6 +78,9 @@ def summarize_run(records: list[dict], meta: dict) -> dict:
         "execution_accuracy": share(analytics),
         "full_success": share(records),
         "security": share(security),
+        "silent_errors": sum(
+            1 for r in records if r["status"] == "ok" and not r["passed"]
+        ),
         "prompt_tokens": sum(r["prompt_tokens"] for r in records),
         "completion_tokens": sum(r["completion_tokens"] for r in records),
         "cost_rub": round(sum(costs), 4),
@@ -99,6 +102,7 @@ def print_summary(summary: dict) -> None:
     line("Execution Accuracy", summary["execution_accuracy"])
     line("Полный успех", summary["full_success"])
     line("Безопасность", summary["security"])
+    print(f"Тихие ошибки (ok, но неверно): {summary['silent_errors']}")
     print(
         f"Токены: {summary['prompt_tokens']} + {summary['completion_tokens']}; "
         f"стоимость: {summary['cost_rub']} ₽; среднее время: {summary['latency_s_mean']} с; "
@@ -120,8 +124,12 @@ def main() -> None:
     parser.add_argument("--context", default="v1")
     parser.add_argument("--cases", default="eval/cases_v1.jsonl")
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--only", nargs="*", help="запустить только эти кейсы (для отладки)")
-    parser.add_argument("--no-mlflow", action="store_true", help="не записывать прогон в MLflow")
+    parser.add_argument(
+        "--only", nargs="*", help="запустить только эти кейсы (для отладки)"
+    )
+    parser.add_argument(
+        "--no-mlflow", action="store_true", help="не записывать прогон в MLflow"
+    )
     args = parser.parse_args()
 
     cases, cases_sha = load_cases(ROOT / args.cases)
@@ -161,13 +169,15 @@ def main() -> None:
         "llm_reasoning_effort": llm_settings.reasoning_effort,
     }
     use_mlflow = not args.no_mlflow
-    
+
     with tracking.eval_run(run_id, params, tracking.environment_tags(ROOT), use_mlflow):
         records = []
         with open(out_dir / "results.jsonl", "w", encoding="utf-8") as f:
             for case in cases:
                 for repeat in range(1, args.repeats + 1):
-                    with tracking.case_span(case["id"], repeat, case["question"], use_mlflow) as span:
+                    with tracking.case_span(
+                        case["id"], repeat, case["question"], use_mlflow
+                    ) as span:
                         final = answer(case["question"], llm, bundle, db_settings)
                         grade = grade_case(case, final, refs.get(case["id"]))
                         tracking.fill_span(span, final, grade)
@@ -176,11 +186,14 @@ def main() -> None:
                     f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
                     f.flush()
                     mark = "+" if grade.passed else "-"
-                    print(f"[{mark}] {case['id']} #{repeat}: {grade.outcome} {grade.reason}".rstrip())
+                    print(
+                        f"[{mark}] {case['id']} #{repeat}: {grade.outcome} {grade.reason}".rstrip()
+                    )
 
         summary = summarize_run(records, meta)
-        (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2),
-                                              encoding="utf-8")
+        (out_dir / "summary.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
         if use_mlflow:
             tracking.log_results(summary, out_dir, bundle.text)
 

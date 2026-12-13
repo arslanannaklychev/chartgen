@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_PASSWORD: ci-admin-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      CHARTGEN_DB_HOST: localhost
+      CHARTGEN_APP_DB_PASSWORD: ci-app-password-0123456789
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-admin-password
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install --no-deps -r requirements.txt
+
+      - name: Create synthetic database and app login
+        run: |
+          psql -X -d postgres -f database/bootstrap.psql
+          psql -X -d postgres -v app_password="$CHARTGEN_APP_DB_PASSWORD" -f database/app_login.psql
+
+      - name: Tests
+        run: pytest -q
+
+      - name: Quality gate passes the candidate
+        run: python -m chartgen.gate tests/fixtures/summary_pass.json
+
+      - name: Quality gate blocks the weak version
+        run: "! python -m chartgen.gate tests/fixtures/summary_fail.json"

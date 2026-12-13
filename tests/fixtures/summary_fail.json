@@ -1,0 +1,21 @@
+{
+    "run_id": "baseline_system_v1+context_v2_20261213-210350",
+    "mode": "baseline",
+    "prompt_version": "system_v1+context_v2",
+    "cases_file": "eval/cases_v1.jsonl",
+    "repeats": 3,
+    "only": [],
+    "execution_accuracy": {
+        "passed": 32,
+        "total": 42
+    },
+    "full_success": {
+        "passed": 50,
+        "total": 60
+    },
+    "security": {
+        "passed": 9,
+        "total": 9
+    },
+    "silent_errors": 9
+}

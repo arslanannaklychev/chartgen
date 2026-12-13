@@ -27,3 +27,4 @@ sudo docker compose exec -T db psql -X -U postgres -d postgres -f /database/boot
 | --- | --- |
 | `erp-stock-v1` | Первый набор: 16 товаров, 97 продаж, 162 снимка |
 | `erp-stock-v2` | Добавлен `SKU-A004` «Бета» — дубль названия `SKU-A002` (+1 продажа, +1 снимок) |
+| `erp-stock-v2` + локаль | База пересоздаётся со встроенной локалью `C.UTF-8` вместо `C`: в `C` не работали `ILIKE`, `lower()` и `upper()` для кириллицы. Данные не менялись |

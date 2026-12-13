@@ -5,7 +5,7 @@
 -- CREATE DATABASE выполняется вне транзакции. Блокировка защищает от двух параллельных запусков.
 SELECT pg_catalog.pg_advisory_lock(731814, 1);
 SELECT
-    'CREATE DATABASE chartgen_synthetic TEMPLATE template0 ENCODING ''UTF8'' LC_COLLATE ''C'' LC_CTYPE ''C''' AS create_db,
+    'CREATE DATABASE chartgen_synthetic TEMPLATE template0 ENCODING ''UTF8'' LOCALE_PROVIDER builtin BUILTIN_LOCALE ''C.UTF-8''' AS create_db,
     'COMMENT ON DATABASE chartgen_synthetic IS ''ChartGen synthetic database''' AS mark_db
 WHERE NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_database WHERE datname = 'chartgen_synthetic'

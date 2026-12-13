@@ -83,3 +83,14 @@ def test_same_sql_after_warning_is_accepted():
     assert final.status == "ok"
     assert len(final.steps) == 2
     assert final.warnings
+
+@needs_db
+def test_empty_filter_gets_value_hint_and_is_fixed():
+    llm = FakeLlm([
+        reply("sql", sql="SELECT item_key, item_name FROM synthetic.erp_products WHERE item_group = 'А'"),
+        reply("sql", sql="SELECT item_key, item_name FROM synthetic.erp_products WHERE item_group = 'Группа А'"),
+    ])
+    final = answer_agent("Какие товары в группе А?", llm, BUNDLE, load_db_settings())
+    assert final.status == "ok"
+    assert len(final.rows) == 4
+    assert "'Группа А'" in final.steps[0].feedback

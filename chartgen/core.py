@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from chartgen.checks import ResultSummary, summarize
 from chartgen.config import DbSettings
 from chartgen.db import QueryResult, run_query
+from chartgen.hints import value_hints
 from chartgen.llm import LlmError
 from chartgen.schemas import ANSWER_SCHEMA, ModelAnswer
 from chartgen.sql_guard import GuardVerdict, check_sql
@@ -110,7 +111,9 @@ class ToolOutcome:
         return self.summary.as_feedback()
 
 
-def run_sql_tool(sql: str | None, db_settings: DbSettings, step: Step) -> ToolOutcome:
+def run_sql_tool(
+    sql: str | None, db_settings: DbSettings, step: Step, with_hints: bool = False
+) -> ToolOutcome:
     verdict = check_sql(sql or "")
     step.guard_reason = verdict.reason
     if not verdict.ok:
@@ -118,7 +121,10 @@ def run_sql_tool(sql: str | None, db_settings: DbSettings, step: Step) -> ToolOu
     else:
         result = run_query(sql, db_settings)
         step.db_latency_s = result.latency_s
-        outcome = ToolOutcome(verdict, result, summarize(sql, result))
+        summary = summarize(sql, result)
+        if with_hints and summary.ok and summary.row_count == 0:
+            summary.hints = value_hints(sql, db_settings)
+        outcome = ToolOutcome(verdict, result, summary)
     step.feedback = outcome.feedback()
     return outcome
 

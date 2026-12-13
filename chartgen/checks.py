@@ -1,4 +1,5 @@
 """Безопасная сводка результата запроса: только счётчики и признаки, без значений из таблиц."""
+
 from dataclasses import dataclass, field
 
 import sqlglot
@@ -12,6 +13,7 @@ FACT_TABLES = {"synthetic.erp_sale_lines", "synthetic.inventory_snapshots"}
 # Название не уникально (бывают дубли номенклатуры): группировать надо по ключу.
 NAME_COLUMNS = {"item_name": "item_key", "item_title": "item_key"}
 
+
 @dataclass
 class ResultSummary:
     ok: bool
@@ -19,44 +21,65 @@ class ResultSummary:
     columns: list[str] = field(default_factory=list)
     null_share: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    hints: dict[str, list[str]] = field(default_factory=dict)
     error: str = ""
 
     def as_feedback(self) -> str:
         if not self.ok:
             return f"Запрос не выполнен: {self.error}"
-        parts = [f"Запрос выполнен: строк {self.row_count}, столбцы: {', '.join(self.columns)}."]
-        nulls = [f"{col} {share:.0%}" for col, share in self.null_share.items() if share > 0]
+        parts = [
+            f"Запрос выполнен: строк {self.row_count}, столбцы: {', '.join(self.columns)}."
+        ]
+        nulls = [
+            f"{col} {share:.0%}" for col, share in self.null_share.items() if share > 0
+        ]
         if nulls:
             parts.append("Доля NULL: " + ", ".join(nulls) + ".")
         if self.warnings:
             parts.append("Предупреждения: " + " ".join(self.warnings))
         else:
             parts.append("Предупреждений нет.")
+        if self.hints:
+            listed = "; ".join(
+                f"{column}: " + ", ".join(f"'{value}'" for value in values)
+                for column, values in self.hints.items()
+            )
+            parts.append(f"Допустимые значения справочных полей — {listed}.")
         return " ".join(parts)
-    
+
+
 def summarize(sql: str, result: QueryResult) -> ResultSummary:
     if not result.ok:
         return ResultSummary(ok=False, error=f"{result.error_kind}: {result.error}")
 
-    summary = ResultSummary(ok=True, row_count=len(result.rows), columns=list(result.columns))
+    summary = ResultSummary(
+        ok=True, row_count=len(result.rows), columns=list(result.columns)
+    )
     summary.warnings += _result_warnings(result, summary)
     summary.warnings += _sql_warnings(sql)
     return summary
+
 
 def _result_warnings(result: QueryResult, summary: ResultSummary) -> list[str]:
     warnings = []
     rows = result.rows
     if not rows:
-        warnings.append("Пустой результат: проверьте фильтры, даты и написание значений.")
+        warnings.append(
+            "Пустой результат: проверьте фильтры, даты и написание значений."
+        )
         return warnings
     if result.truncated:
-        warnings.append(f"Строк больше {len(rows)}, показана часть: возможно, не хватает агрегации.")
+        warnings.append(
+            f"Строк больше {len(rows)}, показана часть: возможно, не хватает агрегации."
+        )
 
     for i, col in enumerate(result.columns):
         nulls = sum(1 for row in rows if row[i] is None)
         summary.null_share[col] = round(nulls / len(rows), 2)
         if nulls == len(rows):
-            warnings.append(f"Столбец {col} целиком пустой: проверьте условие соединения.")
+            warnings.append(
+                f"Столбец {col} целиком пустой: проверьте условие соединения."
+            )
 
     try:
         duplicates = len(rows) - len(set(rows))
@@ -68,6 +91,7 @@ def _result_warnings(result: QueryResult, summary: ResultSummary) -> list[str]:
             "при соединении; если это разные объекты, добавьте ключ (например, item_key)."
         )
     return warnings
+
 
 def _sql_warnings(sql: str) -> list[str]:
     try:

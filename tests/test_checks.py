@@ -75,3 +75,8 @@ def test_error_goes_to_feedback():
     failed = QueryResult(ok=False, error_kind="sql", error='column "x" does not exist')
     feedback = summarize("SELECT x FROM synthetic.erp_products", failed).as_feedback()
     assert feedback == 'Запрос не выполнен: sql: column "x" does not exist'
+
+def test_hints_go_to_feedback():
+    summary = summarize(GPT_SQL, ok([]))
+    summary.hints = {"item_group": ["Группа А", "Группа Б"]}
+    assert "item_group: 'Группа А', 'Группа Б'" in summary.as_feedback()

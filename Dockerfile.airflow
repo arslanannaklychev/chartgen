@@ -1,4 +1,4 @@
-FROM apache/airflow:3.4.0
+FROM apache/airflow:3.4.0-python3.12
 
 USER root
 RUN python -m venv /opt/chartgen-venv && chown -R airflow:0 /opt/chartgen-venv

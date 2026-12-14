@@ -57,22 +57,30 @@ services:
         condition: service_healthy
 
   airflow:
-    image: apache/airflow:3.4.0
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    image: chartgen-airflow:3.4.0
     profiles: [airflow]
     command: ["airflow", "standalone"]
+    user: "1000:0"
     depends_on:
       db:
         condition: service_healthy
+    env_file: .env
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__PARALLELISM: "2"
       AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
       AIRFLOW_CONN_CHARTGEN_POSTGRES: "postgresql://chartgen_app:${CHARTGEN_APP_DB_PASSWORD:?set CHARTGEN_APP_DB_PASSWORD in .env}@db:5432/chartgen_synthetic"
+      CHARTGEN_DB_HOST: db
+      MLFLOW_TRACKING_URI: http://mlflow:5000
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
       - airflow_home:/opt/airflow
       - ./dags:/opt/airflow/dags:ro
+      - ./:/opt/chartgen
   
   mlflow:
     build: .

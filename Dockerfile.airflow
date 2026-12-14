@@ -1,0 +1,10 @@
+FROM apache/airflow:3.4.0
+
+USER root
+RUN python -m venv /opt/chartgen-venv && chown -R airflow:0 /opt/chartgen-venv
+
+USER airflow
+COPY requirements.txt /tmp/chartgen-requirements.txt
+RUN /opt/chartgen-venv/bin/pip install --no-cache-dir --no-deps -r /tmp/chartgen-requirements.txt
+
+ENV GIT_PYTHON_REFRESH=quiet

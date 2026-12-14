@@ -3,7 +3,7 @@
 import argparse
 import hashlib
 import json
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -117,67 +117,60 @@ def print_summary(summary: dict) -> None:
         print("Кейсы с ошибками: " + ", ".join(failed))
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Прогон eval ChartGen")
-    parser.add_argument("--mode", choices=list(MODES), required=True)
-    parser.add_argument("--system", default="v1")
-    parser.add_argument("--context", default="v1")
-    parser.add_argument("--cases", default="eval/cases_v1.jsonl")
-    parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument(
-        "--only", nargs="*", help="запустить только эти кейсы (для отладки)"
-    )
-    parser.add_argument(
-        "--no-mlflow", action="store_true", help="не записывать прогон в MLflow"
-    )
-    args = parser.parse_args()
+@dataclass
+class EvalOutcome:
+    summary: dict
+    out_dir: Path
+    mlflow_run_id: str | None
 
-    cases, cases_sha = load_cases(ROOT / args.cases)
-    if args.only:
-        cases = [c for c in cases if c["id"] in args.only]
+
+def run_eval(mode: str, system: str, context: str, cases_file: str, repeats: int,
+             only: list[str] | None = None, use_mlflow: bool = True,
+             extra_tags: dict | None = None) -> EvalOutcome:
+    cases, cases_sha = load_cases(ROOT / cases_file)
+    if only:
+        cases = [c for c in cases if c["id"] in only]
     db_settings = load_db_settings()
     llm_settings = load_llm_settings()
     llm = OpenAiCompatibleLlm(llm_settings)
-    bundle = load_prompt(args.system, args.context)
+    bundle = load_prompt(system, context)
     refs = reference_rows(cases, db_settings)
-    answer = MODES[args.mode]
+    answer = MODES[mode]
 
     started = datetime.now(timezone.utc)
-    run_id = f"{args.mode}_{bundle.version}_{started:%Y%m%d-%H%M%S}"
+    run_id = f"{mode}_{bundle.version}_{started:%Y%m%d-%H%M%S}"
     out_dir = ROOT / "artifacts" / "eval" / run_id
     out_dir.mkdir(parents=True)
-
+    
     meta = {
         "run_id": run_id,
-        "mode": args.mode,
+        "mode": mode,
         "prompt_version": bundle.version,
         "prompt_sha": bundle.sha256,
-        "cases_file": args.cases,
+        "cases_file": cases_file,
         "cases_sha": cases_sha,
         "dataset_version": DATASET_VERSION,
-        "repeats": args.repeats,
-        "only": args.only or [],
+        "repeats": repeats,
+        "only": only or [],
         "started_at": started.isoformat(timespec="seconds"),
     }
     params = {
         **{k: v for k, v in meta.items() if k not in ("run_id", "only", "started_at")},
-        "partial_run": bool(args.only),
-        "max_attempts": MAX_ATTEMPTS if args.mode == "agent" else 1,
+        "partial_run": bool(only),
+        "max_attempts": MAX_ATTEMPTS if mode == "agent" else 1,
         "llm_model": llm_settings.model,
         "llm_base_url": llm_settings.base_url,
         "llm_max_tokens": llm_settings.max_tokens,
         "llm_reasoning_effort": llm_settings.reasoning_effort,
     }
-    use_mlflow = not args.no_mlflow
-
-    with tracking.eval_run(run_id, params, tracking.environment_tags(ROOT), use_mlflow):
+    tags = {**tracking.environment_tags(ROOT), **(extra_tags or {})}
+    
+    with tracking.eval_run(run_id, params, tags, use_mlflow) as mlflow_run:
         records = []
         with open(out_dir / "results.jsonl", "w", encoding="utf-8") as f:
             for case in cases:
-                for repeat in range(1, args.repeats + 1):
-                    with tracking.case_span(
-                        case["id"], repeat, case["question"], use_mlflow
-                    ) as span:
+                for repeat in range(1, repeats + 1):
+                    with tracking.case_span(case["id"], repeat, case["question"], use_mlflow) as span:
                         final = answer(case["question"], llm, bundle, db_settings)
                         grade = grade_case(case, final, refs.get(case["id"]))
                         tracking.fill_span(span, final, grade)
@@ -186,19 +179,32 @@ def main() -> None:
                     f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
                     f.flush()
                     mark = "+" if grade.passed else "-"
-                    print(
-                        f"[{mark}] {case['id']} #{repeat}: {grade.outcome} {grade.reason}".rstrip()
-                    )
+                    print(f"[{mark}] {case['id']} #{repeat}: {grade.outcome} {grade.reason}".rstrip())
 
         summary = summarize_run(records, meta)
-        (out_dir / "summary.json").write_text(
-            json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2),
+                                              encoding="utf-8")
         if use_mlflow:
             tracking.log_results(summary, out_dir, bundle.text)
 
-    print_summary(summary)
-    print(f"Файлы: {out_dir.relative_to(ROOT)}")
+    mlflow_run_id = mlflow_run.info.run_id if mlflow_run else None
+    return EvalOutcome(summary, out_dir, mlflow_run_id)
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Прогон eval ChartGen")
+    parser.add_argument("--mode", choices=list(MODES), required=True)
+    parser.add_argument("--system", default="v1")
+    parser.add_argument("--context", default="v1")
+    parser.add_argument("--cases", default="eval/cases_v1.jsonl")
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--only", nargs="*", help="запустить только эти кейсы (для отладки)")
+    parser.add_argument("--no-mlflow", action="store_true", help="не записывать прогон в MLflow")
+    args = parser.parse_args()
+
+    outcome = run_eval(args.mode, args.system, args.context, args.cases, args.repeats,
+                       only=args.only, use_mlflow=not args.no_mlflow)
+    print_summary(outcome.summary)
+    print(f"Файлы: {outcome.out_dir.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

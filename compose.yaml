@@ -31,6 +31,7 @@ services:
       CHARTGEN_SYSTEM: ${CHARTGEN_SYSTEM:-v1}
       CHARTGEN_CONTEXT: ${CHARTGEN_CONTEXT:-v2}
       CHARTGEN_RELEASE: ${CHARTGEN_RELEASE:-dev}
+      CHARTGEN_REQUEST_LOG: /logs/requests.jsonl
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -41,6 +42,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
+    volumes:
+      - ./artifacts/logs:/logs
 
   dev:
     build: .

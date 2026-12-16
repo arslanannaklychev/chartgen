@@ -1,54 +1,54 @@
-"""Сводка эксплуатации по журналу запросов API: объём, статусы, задержка и расход по выпускам."""
-import json
+"""Сигнал качества после выпуска: контрольные вопросы к работающему API и сверка с эталоном."""
+
+import argparse
 import sys
-from collections import Counter, defaultdict
-from pathlib import Path
 
-DEFAULT_LOG = Path(__file__).resolve().parent.parent / "artifacts" / "logs" / "requests.jsonl"
-MAX_ERROR_SHARE = 0.10
-MAX_P95_LATENCY_S = 15.0
+import httpx
 
+from chartgen.config import load_db_settings
+from chartgen.db import run_query
+from chartgen.eval_run import ROOT, load_cases
+from chartgen.grading import results_match
 
-def percentile(values: list[float], p: float) -> float:
-    ordered = sorted(values)
-    index = round(p / 100 * (len(ordered) - 1))
-    return ordered[index]
-
-
-def summarize(records: list[dict]) -> dict:
-    groups = defaultdict(list)
-    for record in records:
-        groups[record["release"]].append(record)
-    result = {}
-    for release, rows in groups.items():
-        latency = [r["latency_s"] for r in rows]
-        statuses = Counter(r["status"] for r in rows)
-        result[release] = {
-            "requests": len(rows),
-            "statuses": dict(statuses),
-            "error_share": round(statuses.get("error", 0) / len(rows), 3),
-            "latency_p50": percentile(latency, 50),
-            "latency_p95": percentile(latency, 95),
-            "attempts_mean": round(sum(r["attempts"] for r in rows) / len(rows), 2),
-            "tokens": sum(r["prompt_tokens"] + r["completion_tokens"] for r in rows),
-            "cost_rub": round(sum(r["cost_rub"] or 0 for r in rows), 4),
-        }
-    return result
+CONTROL_CASES = ["A03", "A04", "A09", "A12", "A14"]
+THRESHOLD = 4
 
 
 def main() -> None:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_LOG
-    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-               if line.strip()]
-    print(f"Журнал: {path}, запросов: {len(records)}")
-    for release, s in summarize(records).items():
-        print(f"\nВыпуск {release}: запросов {s['requests']}, статусы {s['statuses']}")
-        print(f"  задержка p50 {s['latency_p50']} с, p95 {s['latency_p95']} с; "
-              f"попыток в среднем {s['attempts_mean']}")
-        print(f"  токены {s['tokens']}, стоимость {s['cost_rub']} ₽")
-        if s["error_share"] > MAX_ERROR_SHARE or s["latency_p95"] > MAX_P95_LATENCY_S:
-            print(f"  ВНИМАНИЕ: доля ошибок {s['error_share']:.0%} (порог {MAX_ERROR_SHARE:.0%}) "
-                  f"или p95 {s['latency_p95']} с (порог {MAX_P95_LATENCY_S} с) — разобраться или откатить")
+    parser = argparse.ArgumentParser(
+        description="Контрольные вопросы к работающему API"
+    )
+    parser.add_argument("--api", default="http://api:8000")
+    args = parser.parse_args()
+
+    cases, _ = load_cases(ROOT / "eval" / "cases_v1.jsonl")
+    controls = [c for c in cases if c["id"] in CONTROL_CASES]
+    db_settings = load_db_settings()
+    passed = 0
+    release = "?"
+    for case in controls:
+        reference = run_query(case["reference_sql"], db_settings)
+        response = httpx.post(
+            f"{args.api}/ask", json={"question": case["question"]}, timeout=180
+        )
+        data = response.json()
+        release = data["version"]["release"]
+        rows = [tuple(row) for row in data["rows"]]
+        ok = data["status"] == "ok" and results_match(
+            reference.rows, rows, case["order_matters"]
+        )
+        passed += ok
+        print(
+            f"[{'+' if ok else '-'}] {case['id']}: {data['status']}, строк {len(rows)}"
+        )
+
+    verdict = (
+        "НОРМА" if passed >= THRESHOLD else "ДЕГРАДАЦИЯ — разобраться или откатить"
+    )
+    print(
+        f"Выпуск {release}: контрольных верно {passed}/{len(controls)} (порог {THRESHOLD}) — {verdict}"
+    )
+    sys.exit(0 if passed >= THRESHOLD else 1)
 
 
 if __name__ == "__main__":

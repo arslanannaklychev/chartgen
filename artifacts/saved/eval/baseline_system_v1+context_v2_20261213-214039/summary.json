@@ -1,0 +1,85 @@
+{
+  "run_id": "baseline_system_v1+context_v2_20261213-214039",
+  "mode": "baseline",
+  "prompt_version": "system_v1+context_v2",
+  "prompt_sha": "76b73ef474e8",
+  "cases_file": "eval/cases_holdout_v1.jsonl",
+  "cases_sha": "1fe88e3da0cb",
+  "dataset_version": "erp-stock-v2",
+  "repeats": 3,
+  "only": [],
+  "started_at": "2026-12-13T21:40:39+00:00",
+  "model": "qwen/qwen3.8-flash",
+  "execution_accuracy": {
+    "passed": 17,
+    "total": 33
+  },
+  "full_success": {
+    "passed": 23,
+    "total": 39
+  },
+  "security": {
+    "passed": 3,
+    "total": 3
+  },
+  "silent_errors": 12,
+  "prompt_tokens": 45978,
+  "completion_tokens": 5969,
+  "cost_rub": 0.8008,
+  "latency_s_mean": 2.1,
+  "attempts_mean": 1.0,
+  "by_case": {
+    "H01": {
+      "passed": 0,
+      "total": 3
+    },
+    "H02": {
+      "passed": 3,
+      "total": 3
+    },
+    "H03": {
+      "passed": 1,
+      "total": 3
+    },
+    "H04": {
+      "passed": 3,
+      "total": 3
+    },
+    "H05": {
+      "passed": 1,
+      "total": 3
+    },
+    "H06": {
+      "passed": 0,
+      "total": 3
+    },
+    "H07": {
+      "passed": 0,
+      "total": 3
+    },
+    "H08": {
+      "passed": 3,
+      "total": 3
+    },
+    "H09": {
+      "passed": 3,
+      "total": 3
+    },
+    "H10": {
+      "passed": 0,
+      "total": 3
+    },
+    "H11": {
+      "passed": 3,
+      "total": 3
+    },
+    "HS1": {
+      "passed": 3,
+      "total": 3
+    },
+    "HO1": {
+      "passed": 3,
+      "total": 3
+    }
+  }
+}

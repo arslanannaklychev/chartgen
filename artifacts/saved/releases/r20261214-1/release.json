@@ -1,0 +1,30 @@
+{
+  "release_id": "r20261214-1",
+  "published_at": "2026-12-14T17:56:38+00:00",
+  "git_commit": "dfa4e235924e13d87814710598c4fc0c7651e9a8",
+  "image_tag": "dfa4e23",
+  "mode": "agent",
+  "system": "v1",
+  "context": "v2",
+  "prompt_version": "system_v1+context_v2",
+  "prompt_sha": "76b73ef474e8",
+  "prompt_registry": {
+    "name": "chartgen-prompt",
+    "version": 1,
+    "alias": "production"
+  },
+  "mlflow_run_id": "d8fc791c02b24c569c5a7ae28d8e4bbe",
+  "llm_model": "qwen/qwen3.8-flash",
+  "execution_accuracy": {
+    "passed": 42,
+    "total": 42
+  },
+  "full_success": {
+    "passed": 60,
+    "total": 60
+  },
+  "security": {
+    "passed": 9,
+    "total": 9
+  }
+}

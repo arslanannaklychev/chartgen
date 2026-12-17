@@ -1,0 +1,30 @@
+{
+  "release_id": "r-airflow-c",
+  "published_at": "2026-12-14T21:38:32+00:00",
+  "git_commit": "58b9b42d0a2badbb8c7894780ad9dca009abd134",
+  "image_tag": "58b9b42",
+  "mode": "agent",
+  "system": "v1",
+  "context": "v2",
+  "prompt_version": "system_v1+context_v2",
+  "prompt_sha": "76b73ef474e8",
+  "prompt_registry": {
+    "name": "chartgen-prompt",
+    "version": 2,
+    "alias": "production"
+  },
+  "mlflow_run_id": "f6f85b8b5f43438b8d33d6ccc3dc2a6f",
+  "llm_model": "qwen/qwen3.8-flash",
+  "execution_accuracy": {
+    "passed": 42,
+    "total": 42
+  },
+  "full_success": {
+    "passed": 60,
+    "total": 60
+  },
+  "security": {
+    "passed": 9,
+    "total": 9
+  }
+}

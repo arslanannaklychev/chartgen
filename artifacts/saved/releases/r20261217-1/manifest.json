@@ -1,0 +1,27 @@
+{
+  "release_id": "r20261217-1",
+  "mode": "agent",
+  "system": "v1",
+  "context": "v2",
+  "prompt_version": "system_v1+context_v2",
+  "prompt_sha": "76b73ef474e8",
+  "cases_file": "eval/cases_v1.jsonl",
+  "cases_sha": "58c9c50d8a29",
+  "repeats": 3,
+  "dataset_version": "erp-stock-v2",
+  "llm_model": "qwen/qwen3.8-flash",
+  "llm_base_url": "https://api.proxyapi.ru/v1",
+  "llm_max_tokens": 800,
+  "llm_reasoning_effort": "none",
+  "environment": {
+    "git_commit": "766d28f3614dd73d47aea9ceaeefd2b6845b59c2",
+    "python": "3.12.16",
+    "lib.mlflow": "3.18.1",
+    "lib.openai": "3.68.0",
+    "lib.sqlglot": "30.40.0",
+    "lib.psycopg": "3.3.10",
+    "lib.pydantic": "2.14.4",
+    "lib.numpy": "2.3.5"
+  },
+  "prepared_at": "2026-12-16T21:21:21+00:00"
+}

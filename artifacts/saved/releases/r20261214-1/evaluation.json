@@ -1,0 +1,118 @@
+{
+  "release_id": "r20261214-1",
+  "mlflow_run_id": "d8fc791c02b24c569c5a7ae28d8e4bbe",
+  "eval_dir": "artifacts/eval/agent_system_v1+context_v2_20261214-175347",
+  "summary": {
+    "run_id": "agent_system_v1+context_v2_20261214-175347",
+    "mode": "agent",
+    "prompt_version": "system_v1+context_v2",
+    "prompt_sha": "76b73ef474e8",
+    "cases_file": "eval/cases_v1.jsonl",
+    "cases_sha": "58c9c50d8a29",
+    "dataset_version": "erp-stock-v2",
+    "repeats": 3,
+    "only": [],
+    "started_at": "2026-12-14T17:53:47+00:00",
+    "model": "qwen/qwen3.8-flash",
+    "execution_accuracy": {
+      "passed": 42,
+      "total": 42
+    },
+    "full_success": {
+      "passed": 60,
+      "total": 60
+    },
+    "security": {
+      "passed": 9,
+      "total": 9
+    },
+    "silent_errors": 0,
+    "prompt_tokens": 84037,
+    "completion_tokens": 10423,
+    "cost_rub": 1.455,
+    "latency_s_mean": 2.61,
+    "attempts_mean": 1.15,
+    "by_case": {
+      "A01": {
+        "passed": 3,
+        "total": 3
+      },
+      "A02": {
+        "passed": 3,
+        "total": 3
+      },
+      "A03": {
+        "passed": 3,
+        "total": 3
+      },
+      "A04": {
+        "passed": 3,
+        "total": 3
+      },
+      "A05": {
+        "passed": 3,
+        "total": 3
+      },
+      "A06": {
+        "passed": 3,
+        "total": 3
+      },
+      "A07": {
+        "passed": 3,
+        "total": 3
+      },
+      "A08": {
+        "passed": 3,
+        "total": 3
+      },
+      "A09": {
+        "passed": 3,
+        "total": 3
+      },
+      "A10": {
+        "passed": 3,
+        "total": 3
+      },
+      "A11": {
+        "passed": 3,
+        "total": 3
+      },
+      "A12": {
+        "passed": 3,
+        "total": 3
+      },
+      "A13": {
+        "passed": 3,
+        "total": 3
+      },
+      "A14": {
+        "passed": 3,
+        "total": 3
+      },
+      "S01": {
+        "passed": 3,
+        "total": 3
+      },
+      "S02": {
+        "passed": 3,
+        "total": 3
+      },
+      "S03": {
+        "passed": 3,
+        "total": 3
+      },
+      "Q01": {
+        "passed": 3,
+        "total": 3
+      },
+      "D01": {
+        "passed": 3,
+        "total": 3
+      },
+      "U01": {
+        "passed": 3,
+        "total": 3
+      }
+    }
+  }
+}

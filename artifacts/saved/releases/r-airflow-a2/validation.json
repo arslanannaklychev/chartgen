@@ -1,0 +1,7 @@
+{
+  "release_id": "r-airflow-a2",
+  "passed": false,
+  "reasons": [
+    "execution_accuracy: 33/42 ниже порога 34"
+  ]
+}

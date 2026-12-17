@@ -9,25 +9,39 @@ from chartgen.llm import FakeLlm
 from chartgen.prompts import load_prompt
 
 NO_DB = DbSettings(host="nowhere", port=5432, name="x", user="x", password="x")
-needs_db = pytest.mark.skipif(not os.environ.get("CHARTGEN_APP_DB_PASSWORD"), reason="нужна база")
+needs_db = pytest.mark.skipif(
+    not os.environ.get("CHARTGEN_APP_DB_PASSWORD"), reason="нужна база"
+)
 
 
 def reply(action, sql=None, message="Тест"):
-    return {"action": action, "sql": sql, "message": message,
-            "chart": {"type": "table", "x": None, "y": None}}
+    return {
+        "action": action,
+        "sql": sql,
+        "message": message,
+        "chart": {"type": "table", "x": None, "y": None},
+    }
 
 
 def make_client(replies, db_settings=NO_DB):
     llm = FakeLlm(replies)
-    service = Service(llm=llm, bundle=load_prompt("v1", "v2"), db_settings=db_settings,
-                      mode="agent", release="test", git_commit="abc123", model="fake")
+    service = Service(
+        llm=llm,
+        bundle=load_prompt("v1", "v2"),
+        db_settings=db_settings,
+        mode="agent",
+        release="test",
+        git_commit="abc123",
+        model="fake",
+    )
     app.dependency_overrides[get_service] = lambda: service
     return TestClient(app), llm
 
 
 def teardown_function():
     app.dependency_overrides.clear()
-    
+
+
 def test_health():
     client, _ = make_client([])
     response = client.get("/health")
@@ -70,4 +84,12 @@ def test_ask_returns_rows():
     assert data["status"] == "ok"
     assert data["columns"] == ["products"]
     assert data["rows"] == [[17]]
-    
+
+
+def test_index_page_is_served():
+    client, llm = make_client([])
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "ChartGen" in response.text
+    assert llm.calls == []

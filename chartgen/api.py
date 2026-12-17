@@ -8,10 +8,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, StringConstraints
 
 from chartgen.agent import answer_agent
@@ -25,6 +26,7 @@ from chartgen.prompts import PromptBundle, load_prompt
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("chartgen.api")
 MODES = {"baseline": answer_baseline, "agent": answer_agent}
+INDEX_PAGE = Path(__file__).parent / "static" / "index.html"
 
 
 @dataclass
@@ -153,6 +155,11 @@ async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(
         status_code=500, content={"detail": "Внутренняя ошибка сервиса"}
     )
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(INDEX_PAGE)
 
 
 @app.get("/health")

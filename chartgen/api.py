@@ -142,8 +142,11 @@ def log_request(
     logger.info(line)
     log_path = os.environ.get("CHARTGEN_REQUEST_LOG")
     if log_path:
-        with open(log_path, "a", encoding="utf-8") as f:
-            f.write(line + "\n")
+        try:
+            with open(log_path, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        except OSError as exc:
+            logger.warning("Не удалось записать журнал запросов %s: %s", log_path, exc)
 
 
 app = FastAPI(title="ChartGen", version="1.0")

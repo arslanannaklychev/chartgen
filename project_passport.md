@@ -58,7 +58,7 @@
 
 - FastAPI: `POST /ask`, `GET /health`, `GET /version`, `GET /` (интерфейс). Некорректный ввод → `422` без вызова модели; сбой провайдера → статус `error`; непредвиденная ошибка → `500` без traceback.
 - Образ `chartgen-api:fb97c49` (тег = короткий коммит выпуска), собирается `ops/deploy.sh` из коммита выпуска.
-- Тесты: 79 (`pytest`), без сети и ключа. CI GitHub Actions: PostgreSQL 17.12, тесты, gate на проходном и провальном примере. Скриншоты `ci_summary.png`, `ci_steps.png`.
+- Тесты: 80 (`pytest`), без сети и ключа. CI GitHub Actions: PostgreSQL 17.12, тесты, gate на проходном и провальном примере. Скриншоты `ci_summary.png`, `ci_steps.png`.
 - Smoke-test `ops/smoke.sh`: `/health`, ожидаемый выпуск в `/version`, один `/ask` со статусом `ok`; запускается при каждом развёртывании и откате.
 
 ## Эксплуатация

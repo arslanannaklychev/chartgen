@@ -108,6 +108,7 @@ sudo docker compose --profile airflow build airflow    # chartgen-airflow:3.4.0 
 Быстрый запуск из текущего коммита, без выпуска:
 
 ```bash
+mkdir -p artifacts/logs        # журнал запросов; без этого Docker создаст папку от root и сервис не сможет в неё писать
 sudo GIT_COMMIT=$(git rev-parse --short HEAD) docker compose up -d --build --wait api
 ops/smoke.sh
 ```
@@ -277,7 +278,7 @@ sudo docker compose --profile dev run --rm dev python -m ops.summary         # �
 sudo docker compose --profile dev run --rm dev pytest -q
 ```
 
-79 тестов без сети и без ключа (модель подменяется `FakeLlm`): проверка SQL, выполнение в базе только на чтение, сводка и предупреждения, подсказки значений, промпты, baseline и агент (исправление, лимит попыток, отказ), оценка по рубрике, quality gate, pipeline, трекинг, API (`/health`, `/version`, успешный запрос, некорректный ввод, страница), демо-адаптер, сводка журнала.
+80 тестов без сети и без ключа (модель подменяется `FakeLlm`): проверка SQL, выполнение в базе только на чтение, сводка и предупреждения, подсказки значений, промпты, baseline и агент (исправление, лимит попыток, отказ), оценка по рубрике, quality gate, pipeline, трекинг, API (`/health`, `/version`, успешный запрос, некорректный ввод, страница), демо-адаптер, сводка журнала, сбой записи журнала не ломает ответ.
 
 **GitHub Actions** (`.github/workflows/ci.yml`, на push в `main` и `dev` и на pull request): временный PostgreSQL 17.12, создание базы и логина, `pytest`, quality gate на проходном примере (`tests/fixtures/summary_pass.json`) и обязательная блокировка слабого (`summary_fail.json`). Без ключа, без платного API и без GPU. Скриншоты — `artifacts/screenshots/ci_*.png`.
 
@@ -303,6 +304,7 @@ sudo docker compose --profile dev run --rm dev pytest -q
 | `/ask`: статус `error`, «Модель не дала ответа» | Таймаут или отказ провайдера, неверный ключ, кончились деньги. Проверить `python -m chartgen.llm_check` |
 | Поиск по-русски (`ILIKE`, `lower()`) ничего не находит | База создана с локалью `C`. `bootstrap.psql` создаёт её со встроенной локалью `C.UTF-8`; старую базу пересоздать |
 | `docker compose exec … \| tail` зависает | Не передавать вывод `compose exec` в конвейер; для файла — `run -T … > файл` |
+| В журнале контейнера `PermissionError: … '/logs/requests.jsonl'` | Папку `artifacts/logs` создал Docker от root. `sudo chown "$(id -u):$(id -g)" artifacts/logs` (или создать её до запуска: `mkdir -p artifacts/logs`). Ответы сервис при этом отдаёт, не пишется только файл журнала |
 | `/` отвечает `{"detail":"Not Found"}` | Развёрнут выпуск старше веб-интерфейса — развернуть свежий выпуск |
 | `ops/deploy.sh`: образ не собирается | Коммит выпуска должен быть в локальном клоне: `git fetch` |
 

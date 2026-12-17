@@ -93,3 +93,13 @@ def test_index_page_is_served():
     assert response.headers["content-type"].startswith("text/html")
     assert "ChartGen" in response.text
     assert llm.calls == []
+
+
+def test_log_file_error_does_not_break_answer(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "CHARTGEN_REQUEST_LOG", str(tmp_path / "missing" / "requests.jsonl")
+    )
+    client, _ = make_client([reply("refuse", message="Не по теме")])
+    response = client.post("/ask", json={"question": "Напиши стихи"})
+    assert response.status_code == 200
+    assert response.json()["status"] == "refused"

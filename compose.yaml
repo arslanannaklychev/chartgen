@@ -31,6 +31,7 @@ services:
       CHARTGEN_SYSTEM: ${CHARTGEN_SYSTEM:-v1}
       CHARTGEN_CONTEXT: ${CHARTGEN_CONTEXT:-v2}
       CHARTGEN_RELEASE: ${CHARTGEN_RELEASE:-dev}
+      CHARTGEN_LLM: ${CHARTGEN_LLM:-api}
       CHARTGEN_REQUEST_LOG: /logs/requests.jsonl
     ports:
       - "127.0.0.1:8000:8000"

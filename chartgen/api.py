@@ -18,6 +18,7 @@ from chartgen.agent import answer_agent
 from chartgen.baseline import answer_baseline
 from chartgen.config import DbSettings, load_db_settings, load_llm_settings
 from chartgen.core import MAX_QUESTION_CHARS, AskResult
+from chartgen.demo import DemoLlm
 from chartgen.llm import OpenAiCompatibleLlm
 from chartgen.prompts import PromptBundle, load_prompt
 
@@ -42,9 +43,13 @@ def get_service() -> Service:
     mode = os.environ.get("CHARTGEN_MODE", "agent")
     if mode not in MODES:
         raise RuntimeError(f"Неизвестный режим CHARTGEN_MODE={mode}")
-    llm_settings = load_llm_settings()
+    if os.environ.get("CHARTGEN_LLM", "api") == "demo":
+        llm, model = DemoLlm(), DemoLlm.model
+    else:
+        llm_settings = load_llm_settings()
+        llm, model = OpenAiCompatibleLlm(llm_settings), llm_settings.model
     return Service(
-        llm=OpenAiCompatibleLlm(llm_settings),
+        llm=llm,
         bundle=load_prompt(
             os.environ.get("CHARTGEN_SYSTEM", "v1"),
             os.environ.get("CHARTGEN_CONTEXT", "v2"),
@@ -53,7 +58,7 @@ def get_service() -> Service:
         mode=mode,
         release=os.environ.get("CHARTGEN_RELEASE", "dev"),
         git_commit=os.environ.get("CHARTGEN_GIT_COMMIT", "unknown"),
-        model=llm_settings.model,
+        model=model,
     )
 
 
